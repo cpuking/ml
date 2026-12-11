@@ -183,6 +183,122 @@ print("\nPredictions for new customers:\n", test_data)
 
 ---
 
+## 4) Random Forest — Default of credit-card clients (predict loan default)   [Lab book Assignment 7, Q3 a–j]
+
+Download: <https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients> → file
+`default of credit card clients.xls` (target column `default payment next month`: 1 = default, 0 = no default).
+Put it next to the script. (An `.xls` needs `pip install xlrd`; a `.xlsx` needs `openpyxl`; a `.csv` works as is.)
+
+```bash
+pip install pandas numpy scikit-learn matplotlib xlrd openpyxl
+```
+
+```python
+# ---- a) imports ----
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.utils import resample
+from sklearn.model_selection import train_test_split, GridSearchCV
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score, confusion_matrix, ConfusionMatrixDisplay, classification_report
+
+# ---- b) load the data set ----
+FILE = "default of credit card clients.xls"        # edit: .xls / .xlsx / .csv
+if FILE.endswith((".xls", ".xlsx")):
+    df = pd.read_excel(FILE, header=1)             # real column names are on the 2nd row of the sheet
+else:
+    df = pd.read_csv(FILE, header=1 if "ID" not in open(FILE).readline() else 0)
+df = df.rename(columns={"default payment next month": "DEFAULT"})
+if "PAY_0" in df.columns:                          # make the PAY_ columns consistent
+    df = df.rename(columns={"PAY_0": "PAY_1"})
+print(df.shape); print(df.head())
+
+# ---- c) explore, drop the ID column ----
+df = df.drop("ID", axis=1)
+print(df.dtypes)
+
+# ---- d) missing / invalid data ----
+print("Null values:", df.isnull().sum().sum(), "| rows:", len(df))
+print("EDUCATION values:", sorted(df["EDUCATION"].unique()))   # doc says 1,2,3,4 -> 0, 5, 6 are undocumented
+print("MARRIAGE values :", sorted(df["MARRIAGE"].unique()))    # doc says 1,2,3   -> 0 is undocumented
+print("Rows with EDUCATION==0:", (df["EDUCATION"] == 0).sum(), "| MARRIAGE==0:", (df["MARRIAGE"] == 0).sum())
+
+# keep only rows where EDUCATION and MARRIAGE are non-zero (as the assignment says)
+df_clean = df[(df["EDUCATION"] != 0) & (df["MARRIAGE"] != 0)].copy()
+print("Rows after filtering:", len(df_clean), "of", len(df))
+
+# ---- e) is the target balanced? ----
+print(df_clean["DEFAULT"].value_counts())
+df_clean["DEFAULT"].value_counts().plot(kind="bar", color=["steelblue", "tomato"])
+plt.title("Target balance (0 = no default, 1 = default)")
+plt.xlabel("DEFAULT"); plt.ylabel("count"); plt.xticks(rotation=0)
+plt.savefig("target_balance.png"); plt.show()          # clearly imbalanced (~78% vs 22%)
+
+# ---- f) down-sample: 1,000 random rows from each class ----
+df_no  = df_clean[df_clean["DEFAULT"] == 0]
+df_yes = df_clean[df_clean["DEFAULT"] == 1]
+df_no_ds  = resample(df_no,  replace=False, n_samples=1000, random_state=42)
+df_yes_ds = resample(df_yes, replace=False, n_samples=1000, random_state=42)
+df_ds = pd.concat([df_no_ds, df_yes_ds])
+print("Down-sampled:", df_ds.shape, "\n", df_ds["DEFAULT"].value_counts())
+
+# ---- g) one-hot encode the independent variables ----
+X = df_ds.drop("DEFAULT", axis=1).copy()
+y = df_ds["DEFAULT"].copy()
+cat_cols = ["SEX", "EDUCATION", "MARRIAGE"] + [c for c in X.columns if c.startswith("PAY_") and not c.startswith("PAY_AMT")]
+X_enc = pd.get_dummies(X, columns=cat_cols)
+print("Encoded shape:", X_enc.shape)
+
+# ---- h) train / test split of the down-sampled data ----
+X_train, X_test, y_train, y_test = train_test_split(X_enc, y, test_size=0.2, random_state=42, stratify=y)
+
+# ---- i) classify and evaluate ----
+rf = RandomForestClassifier(random_state=42)
+rf.fit(X_train, y_train)
+pred = rf.predict(X_test)
+print("\nAccuracy:", round(accuracy_score(y_test, pred), 4))
+print("Confusion matrix:\n", confusion_matrix(y_test, pred))
+print(classification_report(y_test, pred, target_names=["No default", "Default"]))
+ConfusionMatrixDisplay.from_estimator(rf, X_test, y_test, display_labels=["No default", "Default"])
+plt.title("Random forest (default parameters)"); plt.savefig("cm_default.png"); plt.show()
+
+# probability of default for the first 5 test customers (the question asks for "probability of defaulting")
+print("P(default) for first 5 test customers:", rf.predict_proba(X_test)[:5, 1].round(3))
+
+# ---- j) hyper-parameter tuning ----
+param_grid = {
+    "n_estimators":      [50, 100, 200],
+    "max_depth":         [5, 10, None],
+    "min_samples_split": [2, 10],
+    "min_samples_leaf":  [1, 4],
+    "max_leaf_nodes":    [None, 50],
+}
+grid = GridSearchCV(RandomForestClassifier(random_state=42), param_grid,
+                    cv=3, scoring="accuracy", n_jobs=-1, verbose=1)     # 72 combos x 3 folds
+grid.fit(X_train, y_train)
+print("\nBest parameters:", grid.best_params_)
+print("Best CV accuracy:", round(grid.best_score_, 4))
+
+best = grid.best_estimator_
+pred_best = best.predict(X_test)
+print("Test accuracy (tuned):", round(accuracy_score(y_test, pred_best), 4))
+print("Confusion matrix (tuned):\n", confusion_matrix(y_test, pred_best))
+ConfusionMatrixDisplay.from_estimator(best, X_test, y_test, display_labels=["No default", "Default"])
+plt.title("Random forest (tuned)"); plt.savefig("cm_tuned.png"); plt.show()
+
+# top 10 important features
+imp = pd.Series(best.feature_importances_, index=X_train.columns).sort_values(ascending=False)
+print("\nTop 10 features:\n", imp.head(10))
+```
+
+Notes for the answer:
+- The PDF says `(Yes=1; No=1)` — that is a typo: **Yes = 1, No = 0**.
+- Down-sampling to 1,000 + 1,000 gives a **balanced** data set, so accuracy is a fair metric (on the raw data a model that always says "no default" already gets ~78%).
+- Short on time? shrink `param_grid` (e.g. `n_estimators: [100, 200]`, drop `max_leaf_nodes`) — 72 combos × 3 folds takes a minute or two.
+
+---
+
 ## Viva one-liners
 
 - **Bagging + feature randomness** → de-correlated trees → lower variance than one decision tree.

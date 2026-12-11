@@ -1,0 +1,740 @@
+From 373ce6adba6c4287e5a368fcc456145204aee71e Mon Sep 17 00:00:00 2001
+From: harsh <harsh@example.com>
+Date: Fri, 11 Dec 2026 22:48:59 +0000
+Subject: [PATCH 1/2] Add lab book programs: python basics, Gaussian NB
+ (adult), RF credit default
+
+---
+ README.md        |  35 ++++++++------
+ naive_bayes.md   | 123 +++++++++++++++++++++++++++++++++++++++++++++++
+ random_forest.md | 116 ++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 260 insertions(+), 14 deletions(-)
+
+diff --git a/README.md b/README.md
+index bc3b029..c735f68 100644
+--- a/README.md
++++ b/README.md
+@@ -1,38 +1,40 @@
+ # ML Practicals — Lab Book
+ 
+-All practical questions from `All_Pract_Assignments_ML.pdf`, sorted **topic-wise**. Each section is a markdown file with the
++All practical questions from `All_Pract_Assignments_ML.pdf` **and the college lab book `ML_lab_book_final.pdf` (MSCOSDSC305, Assignments 1–8)**, sorted **topic-wise**. Each section is a markdown file with the
+ question, the full runnable code, expected output and the viva points — written so you can read it in the terminal with `curl`.
+ 
+ ## Index
+ 
+ | Section | Topic | File | Questions |
+ |---|---|---|---|
+-| I | Neural Networks (Keras) | [section1_neural_networks.md](neural_networks.md) | AND, OR, XOR, NAND/NOR, Iris, Diabetes, Heart |
+-| II | Concept Learning | [section2_concept_learning.md](concept_learning.md) | Find-S, Candidate Elimination / List-Then-Eliminate |
+-| III | Naive Bayes | [section3_naive_bayes.md](naive_bayes.md) | Multinomial NB (text), NB optimal (student performance), NB on Weather.csv |
+-| IV | Random Forest | [section4_random_forest.md](random_forest.md) | MNIST, Mental health, Customer purchase |
+-| V | k-NN | [section5_knn.md](knn.md) | Sugar (k=3), Brightness/Saturation, Iris, StudentResult |
++| 0 | Python basics: math / NumPy / SciPy / Pandas / Matplotlib / statistics / pre-processing | [python_basics.md](python_basics.md) | Lab book Assignments 1, 2, 3 |
++| I | Neural Networks (Keras) | [neural_networks.md](neural_networks.md) | AND, OR, XOR, NAND/NOR, Iris, Diabetes, Heart |
++| II | Concept Learning | [concept_learning.md](concept_learning.md) | Find-S, Candidate Elimination / List-Then-Eliminate |
++| III | Naive Bayes | [naive_bayes.md](naive_bayes.md) | Multinomial NB (text), NB optimal (student performance), NB on Weather.csv, **Gaussian NB on adult.csv** |
++| IV | Random Forest | [random_forest.md](random_forest.md) | MNIST, Mental health, Customer purchase, **Credit-card default** |
++| V | k-NN | [knn.md](knn.md) | Sugar (k=3), Brightness/Saturation, Iris, StudentResult |
+ 
+ ## Read in the terminal (curl)
+ 
+ ```bash
+-BASE=https://raw.githubusercontent.com/cpuking/ML/main
++BASE=https://raw.githubusercontent.com/cpuking/ml/main
+ 
+ curl -s $BASE/README.md                      # this index
+-curl -s $BASE/section1_neural_networks.md    # Neural networks
+-curl -s $BASE/section2_concept_learning.md   # Find-S / Candidate Elimination
+-curl -s $BASE/section3_naive_bayes.md        # Naive Bayes
+-curl -s $BASE/section4_random_forest.md      # Random Forest
+-curl -s $BASE/section5_knn.md                # k-NN
++curl -s $BASE/python_basics.md               # Python basics (Assignments 1-3)
++curl -s $BASE/neural_networks.md             # Neural networks
++curl -s $BASE/concept_learning.md           # Find-S / Candidate Elimination
++curl -s $BASE/naive_bayes.md                # Naive Bayes
++curl -s $BASE/random_forest.md             # Random Forest
++curl -s $BASE/knn.md                       # k-NN
+ 
+ # long file? page through it
+-curl -s $BASE/section3_naive_bayes.md | less
++curl -s $BASE/naive_bayes.md | less
+ ```
+ 
+ ### Extract only the code from a section into a .py file
+ 
+ ```bash
+-curl -s $BASE/section5_knn.md | awk '/^```python/{f=1;next} /^```/{f=0} f' > knn_all.py
++curl -s $BASE/knn.md | awk '/^```python/{f=1;next} /^```/{f=0} f' > knn_all.py
+ ```
+ (this joins every code block of the file — better to copy one question's block at a time)
+ 
+@@ -48,6 +50,8 @@ Datasets: download the Drive folder from the PDF
+ 
+ `diabetes.csv`, `heart.csv`, `enjoysports.csv`, `multinomial_naive_bayes_text_dataset for slip.csv`,
+ `naive_bayes_student_performance_dataset.csv`, `Weather.csv`, `RF_MentalHealthdata.csv`, `CustomerPurchase.csv`, `StudentResult.csv`.
++From the college lab book: `adult.csv` (Kaggle "adult-dataset") for Gaussian NB, and
++`default of credit card clients.xls` ([UCI](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients)) for the credit-default Random Forest.
+ Iris and MNIST are loaded by the code itself.
+ 
+ ## Exam-day notes
+@@ -57,3 +61,6 @@ Iris and MNIST are loaded by the code itself.
+ - PDF items **Section I (h)** says "comment on inability" — NAND/NOR *are* linearly separable, the comment is explained in section 1.
+ - Section V Q1: the PDF does not state the query patient; the code assumes BMI = 43.6, Age = 40 — change `query` to what your paper says.
+ - Section V Q2: the PDF does not state k; code shows k = 3 (answer: Red) and k = 5 (also Red).
++- Gaussian NB (adult.csv): set `PATH` at the top; the loader copes with the file with or without a header row.
++- Credit-default RF: set `FILE`; `.xls` needs `pip install xlrd`. The PDF's "(Yes=1; No=1)" is a typo — it is Yes=1, No=0.
++- Python basics: every code block is independent — copy one block at a time.
+diff --git a/naive_bayes.md b/naive_bayes.md
+index 6a49c54..c9f211c 100644
+--- a/naive_bayes.md
++++ b/naive_bayes.md
+@@ -218,6 +218,129 @@ print("sklearn CategoricalNB says:", clf.predict(pd.DataFrame([sample]))[0],
+ 
+ ---
+ 
++## 4) Gaussian Naive Bayes — `adult.csv` (15 attributes, target = `income`)   [Lab book Assignment 6, Q1 a–p]
++
++Kaggle path in the PDF: `/kaggle/input/adult-dataset/adult.csv`. On your laptop put `adult.csv` next to the script and
++change `PATH`. The loader handles both versions of the file (with or without a header row).
++
++```bash
++pip install pandas numpy scikit-learn
++```
++
++```python
++import numpy as np
++import pandas as pd
++from sklearn.model_selection import train_test_split
++from sklearn.preprocessing import RobustScaler
++from sklearn.naive_bayes import GaussianNB
++from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
++
++PATH = "adult.csv"        # Kaggle: "/kaggle/input/adult-dataset/adult.csv"
++names = ["age", "workclass", "fnlwgt", "education", "education_num", "marital_status", "occupation",
++         "relationship", "race", "sex", "capital_gain", "capital_loss", "hours_per_week",
++         "native_country", "income"]
++
++# ---- load (file may or may not have a header row) ----
++first = open(PATH).readline().lower()
++df = pd.read_csv(PATH, skipinitialspace=True) if first.startswith("age") \
++     else pd.read_csv(PATH, header=None, names=names, skipinitialspace=True)
++df.columns = [c.strip().replace("-", "_").replace(".", "_") for c in df.columns]
++print(df.shape); print(df.head()); df.info()
++
++# ---- a) categorical vs numerical variables, missing values, frequency counts ----
++categorical = [c for c in df.columns if df[c].dtype == "O"]
++numerical   = [c for c in df.columns if df[c].dtype != "O"]
++print("\nCategorical variables:", categorical)
++print("Numerical variables  :", numerical)
++print("\nMissing values (NaN):\n", df.isnull().sum())
++for c in categorical:
++    print(f"\n--- {c} ---")
++    print(df[c].value_counts())
++    print(df[c].value_counts() / len(df))           # frequency distribution (proportions)
++
++# ---- b) '?' means missing in workclass, occupation, native_country -> NaN ----
++df["workclass"]      = df["workclass"].replace("?", np.nan)
++df["occupation"]     = df["occupation"].replace("?", np.nan)
++df["native_country"] = df["native_country"].replace("?", np.nan)
++
++# ---- c) labels / frequency distribution of these three ----
++for c in ["workclass", "occupation", "native_country"]:
++    print(f"\n{c}: labels = {df[c].unique()}")
++    print(df[c].value_counts(dropna=False))
++
++# ---- d) categorical variables with missing data -> impute with most frequent value ----
++print("\nCategorical columns with missing data:",
++      [c for c in categorical if df[c].isnull().sum() > 0])
++for c in ["workclass", "occupation", "native_country"]:
++    df[c] = df[c].fillna(df[c].mode()[0])
++print("Missing after imputation:\n", df[categorical].isnull().sum())
++
++# ---- e) explore numerical variables ----
++print("\nNumerical describe:\n", df[numerical].describe().T)
++print("Missing in numerical:\n", df[numerical].isnull().sum())
++
++# ---- f) feature variables and target ----
++X = df.drop("income", axis=1)
++y = df["income"]
++
++# ---- g) train / test split, check no NaN remain ----
++X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=0)
++print("\nShapes:", X_train.shape, X_test.shape)
++print("NaN in train/test:", X_train.isnull().sum().sum(), X_test.isnull().sum().sum())
++
++# ---- h) one-hot encode the categorical features ----
++cat_cols = ["workclass", "education", "marital_status", "occupation",
++            "relationship", "race", "sex", "native_country"]
++X_train = pd.get_dummies(X_train, columns=cat_cols)
++X_test  = pd.get_dummies(X_test,  columns=cat_cols)
++X_test  = X_test.reindex(columns=X_train.columns, fill_value=0)     # same columns in both
++print("After one-hot:", X_train.shape, X_test.shape)
++
++# ---- i) feature scaling with RobustScaler ----
++cols = X_train.columns
++scaler = RobustScaler()
++X_train = pd.DataFrame(scaler.fit_transform(X_train), columns=cols)   # fit on TRAIN only
++X_test  = pd.DataFrame(scaler.transform(X_test),      columns=cols)
++
++# ---- j) fit GaussianNB ----
++gnb = GaussianNB()
++gnb.fit(X_train, y_train)
++
++# ---- k) predict ----
++y_pred = gnb.predict(X_test)
++
++# ---- l) accuracy ----
++print("\nModel accuracy score:", round(accuracy_score(y_test, y_pred), 4))
++
++# ---- m) over / under fitting: compare train vs test accuracy ----
++train_acc = gnb.score(X_train, y_train)
++test_acc  = gnb.score(X_test, y_test)
++print("Training-set score:", round(train_acc, 4))
++print("Test-set score    :", round(test_acc, 4))
++# similar scores -> no over-fitting. Both low -> under-fitting. Train >> test -> over-fitting.
++
++# ---- n) null accuracy = accuracy of always predicting the most frequent class ----
++null_acc = y_test.value_counts().max() / len(y_test)
++print("Null accuracy     :", round(null_acc, 4))
++print("NB beats the null accuracy" if test_acc > null_acc else "NB does NOT beat the null accuracy")
++
++# ---- o) confusion matrix ----
++cm = confusion_matrix(y_test, y_pred)
++print("\nConfusion matrix:\n", cm)
++print("True Positives  =", cm[1, 1], "| True Negatives  =", cm[0, 0])
++print("False Positives =", cm[0, 1], "| False Negatives =", cm[1, 0])
++
++# ---- p) classification report ----
++print(classification_report(y_test, y_pred))
++```
++
++Notes for the answer:
++- `GaussianNB` assumes each (scaled) feature is normally distributed within each class — fine as a baseline; one-hot columns aren't really Gaussian, which is why NB accuracy on this data is ~0.80 and not higher.
++- The scaler is **fit on the training data only** and only `transform`ed on the test data (no leakage).
++- If `income` values come as `<=50K` / `>50K` (with or without a trailing `.`) nothing needs changing — they are just two classes.
++
++---
++
+ ## Viva one-liners
+ 
+ - **Why "naive"?** assumes features are conditionally independent given the class.
+diff --git a/random_forest.md b/random_forest.md
+index d8f2ea8..f1acd4c 100644
+--- a/random_forest.md
++++ b/random_forest.md
+@@ -183,6 +183,122 @@ print("\nPredictions for new customers:\n", test_data)
+ 
+ ---
+ 
++## 4) Random Forest — Default of credit-card clients (predict loan default)   [Lab book Assignment 7, Q3 a–j]
++
++Download: <https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients> → file
++`default of credit card clients.xls` (target column `default payment next month`: 1 = default, 0 = no default).
++Put it next to the script. (An `.xls` needs `pip install xlrd`; a `.xlsx` needs `openpyxl`; a `.csv` works as is.)
++
++```bash
++pip install pandas numpy scikit-learn matplotlib xlrd openpyxl
++```
++
++```python
++# ---- a) imports ----
++import numpy as np
++import pandas as pd
++import matplotlib.pyplot as plt
++from sklearn.utils import resample
++from sklearn.model_selection import train_test_split, GridSearchCV
++from sklearn.ensemble import RandomForestClassifier
++from sklearn.metrics import accuracy_score, confusion_matrix, ConfusionMatrixDisplay, classification_report
++
++# ---- b) load the data set ----
++FILE = "default of credit card clients.xls"        # edit: .xls / .xlsx / .csv
++if FILE.endswith((".xls", ".xlsx")):
++    df = pd.read_excel(FILE, header=1)             # real column names are on the 2nd row of the sheet
++else:
++    df = pd.read_csv(FILE, header=1 if "ID" not in open(FILE).readline() else 0)
++df = df.rename(columns={"default payment next month": "DEFAULT"})
++if "PAY_0" in df.columns:                          # make the PAY_ columns consistent
++    df = df.rename(columns={"PAY_0": "PAY_1"})
++print(df.shape); print(df.head())
++
++# ---- c) explore, drop the ID column ----
++df = df.drop("ID", axis=1)
++print(df.dtypes)
++
++# ---- d) missing / invalid data ----
++print("Null values:", df.isnull().sum().sum(), "| rows:", len(df))
++print("EDUCATION values:", sorted(df["EDUCATION"].unique()))   # doc says 1,2,3,4 -> 0, 5, 6 are undocumented
++print("MARRIAGE values :", sorted(df["MARRIAGE"].unique()))    # doc says 1,2,3   -> 0 is undocumented
++print("Rows with EDUCATION==0:", (df["EDUCATION"] == 0).sum(), "| MARRIAGE==0:", (df["MARRIAGE"] == 0).sum())
++
++# keep only rows where EDUCATION and MARRIAGE are non-zero (as the assignment says)
++df_clean = df[(df["EDUCATION"] != 0) & (df["MARRIAGE"] != 0)].copy()
++print("Rows after filtering:", len(df_clean), "of", len(df))
++
++# ---- e) is the target balanced? ----
++print(df_clean["DEFAULT"].value_counts())
++df_clean["DEFAULT"].value_counts().plot(kind="bar", color=["steelblue", "tomato"])
++plt.title("Target balance (0 = no default, 1 = default)")
++plt.xlabel("DEFAULT"); plt.ylabel("count"); plt.xticks(rotation=0)
++plt.savefig("target_balance.png"); plt.show()          # clearly imbalanced (~78% vs 22%)
++
++# ---- f) down-sample: 1,000 random rows from each class ----
++df_no  = df_clean[df_clean["DEFAULT"] == 0]
++df_yes = df_clean[df_clean["DEFAULT"] == 1]
++df_no_ds  = resample(df_no,  replace=False, n_samples=1000, random_state=42)
++df_yes_ds = resample(df_yes, replace=False, n_samples=1000, random_state=42)
++df_ds = pd.concat([df_no_ds, df_yes_ds])
++print("Down-sampled:", df_ds.shape, "\n", df_ds["DEFAULT"].value_counts())
++
++# ---- g) one-hot encode the independent variables ----
++X = df_ds.drop("DEFAULT", axis=1).copy()
++y = df_ds["DEFAULT"].copy()
++cat_cols = ["SEX", "EDUCATION", "MARRIAGE"] + [c for c in X.columns if c.startswith("PAY_") and not c.startswith("PAY_AMT")]
++X_enc = pd.get_dummies(X, columns=cat_cols)
++print("Encoded shape:", X_enc.shape)
++
++# ---- h) train / test split of the down-sampled data ----
++X_train, X_test, y_train, y_test = train_test_split(X_enc, y, test_size=0.2, random_state=42, stratify=y)
++
++# ---- i) classify and evaluate ----
++rf = RandomForestClassifier(random_state=42)
++rf.fit(X_train, y_train)
++pred = rf.predict(X_test)
++print("\nAccuracy:", round(accuracy_score(y_test, pred), 4))
++print("Confusion matrix:\n", confusion_matrix(y_test, pred))
++print(classification_report(y_test, pred, target_names=["No default", "Default"]))
++ConfusionMatrixDisplay.from_estimator(rf, X_test, y_test, display_labels=["No default", "Default"])
++plt.title("Random forest (default parameters)"); plt.savefig("cm_default.png"); plt.show()
++
++# probability of default for the first 5 test customers (the question asks for "probability of defaulting")
++print("P(default) for first 5 test customers:", rf.predict_proba(X_test)[:5, 1].round(3))
++
++# ---- j) hyper-parameter tuning ----
++param_grid = {
++    "n_estimators":      [50, 100, 200],
++    "max_depth":         [5, 10, None],
++    "min_samples_split": [2, 10],
++    "min_samples_leaf":  [1, 4],
++    "max_leaf_nodes":    [None, 50],
++}
++grid = GridSearchCV(RandomForestClassifier(random_state=42), param_grid,
++                    cv=3, scoring="accuracy", n_jobs=-1, verbose=1)     # 72 combos x 3 folds
++grid.fit(X_train, y_train)
++print("\nBest parameters:", grid.best_params_)
++print("Best CV accuracy:", round(grid.best_score_, 4))
++
++best = grid.best_estimator_
++pred_best = best.predict(X_test)
++print("Test accuracy (tuned):", round(accuracy_score(y_test, pred_best), 4))
++print("Confusion matrix (tuned):\n", confusion_matrix(y_test, pred_best))
++ConfusionMatrixDisplay.from_estimator(best, X_test, y_test, display_labels=["No default", "Default"])
++plt.title("Random forest (tuned)"); plt.savefig("cm_tuned.png"); plt.show()
++
++# top 10 important features
++imp = pd.Series(best.feature_importances_, index=X_train.columns).sort_values(ascending=False)
++print("\nTop 10 features:\n", imp.head(10))
++```
++
++Notes for the answer:
++- The PDF says `(Yes=1; No=1)` — that is a typo: **Yes = 1, No = 0**.
++- Down-sampling to 1,000 + 1,000 gives a **balanced** data set, so accuracy is a fair metric (on the raw data a model that always says "no default" already gets ~78%).
++- Short on time? shrink `param_grid` (e.g. `n_estimators: [100, 200]`, drop `max_leaf_nodes`) — 72 combos × 3 folds takes a minute or two.
++
++---
++
+ ## Viva one-liners
+ 
+ - **Bagging + feature randomness** → de-correlated trees → lower variance than one decision tree.
+-- 
+2.43.0
+
+
+From 0f190ecde2a99a8bbe20ebae22728ef7a25de65b Mon Sep 17 00:00:00 2001
+From: harsh <harsh@example.com>
+Date: Fri, 11 Dec 2026 22:48:59 +0000
+Subject: [PATCH 2/2] Add python_basics.md
+
+---
+ python_basics.md | 369 +++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 369 insertions(+)
+ create mode 100644 python_basics.md
+
+diff --git a/python_basics.md b/python_basics.md
+new file mode 100644
+index 0000000..279e060
+--- /dev/null
++++ b/python_basics.md
+@@ -0,0 +1,369 @@
++# SECTION 0 — Python Basics for ML (Lab book Assignments 1, 2, 3)
++
++Covers: math / NumPy / SciPy (Assignment 1), Pandas + Matplotlib (Assignment 2),
++dataset creation + statistics + pre-processing (Assignment 3).
++
++```bash
++pip install numpy scipy pandas matplotlib scikit-learn
++```
++
++Each block below is independent — copy one block into a `.py` file (or a Colab cell) and run it.
++
++---
++
++# ASSIGNMENT 1 — math, NumPy, SciPy
++
++## 1a) `math` functions — floor, ceil, sqrt, isqrt, gcd
++
++```python
++import math
++
++print(math.floor(3.7), math.floor(-2.3))     # 3  -3   (largest integer <= x)
++print(math.ceil(3.2), math.ceil(-2.7))       # 4  -2   (smallest integer >= x)
++print(math.sqrt(25), math.sqrt(2))           # 5.0 1.4142135623730951
++print(math.isqrt(25), math.isqrt(26))        # 5 5     (integer sqrt, Python 3.8+)
++print(math.gcd(48, 18), math.gcd(17, 5))     # 6 1
++
++# a few more from the math library
++print(math.factorial(5), math.pow(2, 10), math.fabs(-4.5))
++print(math.log(100, 10), math.exp(1), math.pi, math.e)
++print(math.sin(math.pi / 2), math.cos(0), math.degrees(math.pi), math.radians(180))
++print(math.lcm(4, 6))                        # 12 (Python 3.9+)
++```
++
++## 1b) Array attributes (ndim, shape, size) and methods (sum, mean, sort, sin)
++
++```python
++import numpy as np
++
++a = np.array([[5, 2, 9], [1, 7, 3]])
++print("ndim :", a.ndim)          # 2
++print("shape:", a.shape)         # (2, 3)
++print("size :", a.size)          # 6
++print("dtype:", a.dtype)
++
++print("sum  :", a.sum(), a.sum(axis=0), a.sum(axis=1))   # total / per column / per row
++print("mean :", a.mean(), a.mean(axis=0))
++print("min/max:", a.min(), a.max())
++print("sorted rows:\n", np.sort(a, axis=1))
++print("sin  :", np.sin(a))
++print("sqrt :", np.sqrt(a))
++```
++
++## 1c) `det()` and `eig()` with NumPy
++
++```python
++import numpy as np
++
++m = np.array([[1, 2], [3, 4]])
++print("Determinant:", np.linalg.det(m))                  # -2.0 (floating point: -2.0000000000000004)
++
++m2 = np.array([[2, 2], [1, 3]])
++vals, vecs = np.linalg.eig(m2)
++print("Eigenvalues :", vals)                             # [1. 4.]
++print("Eigenvectors (columns):\n", vecs)
++```
++
++## 1d) 1-D list -> 2-D and 3-D matrix
++
++```python
++import numpy as np
++
++my_list = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
++arr = np.array(my_list)
++print("1D:", arr, arr.shape)
++
++m2d = arr.reshape(3, 4)          # 3*4 = 12
++print("2D:\n", m2d, m2d.shape)
++
++m3d = arr.reshape(2, 2, 3)       # 2*2*3 = 12
++print("3D:\n", m3d, m3d.shape)
++
++print(arr.reshape(2, -1).shape)  # -1 = let NumPy work out the column count
++```
++
++## 1e) `numpy.random.Generator` and matrix operations
++
++```python
++import numpy as np
++
++rng = np.random.default_rng(seed=42)            # seed -> reproducible
++print("uniform 2x3:\n", rng.random(size=(2, 3)))
++print("integers 3x3 (1..10):\n", rng.integers(low=1, high=11, size=(3, 3)))
++print("normal 2x2:\n", rng.normal(loc=0, scale=1, size=(2, 2)))
++
++A = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
++B = np.array([[9, 8, 7], [6, 5, 4], [3, 2, 1]])
++print("A @ B (np.dot):\n", A @ B)
++print("A.T:\n", A.T)
++print("A + B (element-wise):\n", A + B)
++print("A * B (element-wise):\n", A * B)
++```
++
++## 1f) Determinant with SciPy
++
++```python
++import numpy as np
++from scipy import linalg
++
++A = np.array([[3, 1, 4], [1, 5, 9], [2, 6, 5]])
++print("Matrix A:\n", A)
++print("Determinant of A:", linalg.det(A))       # -90.0
++```
++
++## 1g) Eigenvalues / eigenvectors with SciPy
++
++```python
++import numpy as np
++from scipy.linalg import eig
++
++A = np.array([[2, 1], [1, 2]])
++vals, vecs = eig(A)
++print("Eigenvalues:", vals)                     # [3.+0.j 1.+0.j]  (complex dtype, imaginary part 0)
++print("Eigenvectors (columns):\n", vecs)
++print("real parts only:", vals.real)
++```
++
++---
++
++# ASSIGNMENT 2 — Pandas and Matplotlib
++
++## 2a–2e) Pandas Series
++
++```python
++import numpy as np
++import pandas as pd
++
++# a) create a Series and display
++s = pd.Series([10, 20, 30, 40, 50])
++print(s)
++
++# b) access the index and the values
++print("index :", s.index)
++print("values:", s.values)
++
++# c) compare a NumPy array with a pandas Series
++arr = np.array([10, 20, 30, 40, 50])
++print(type(arr), type(s))
++print("arr + 5:", arr + 5)
++print("s   + 5:\n", s + 5)          # same maths, but the Series keeps its index and labels
++
++# d) Series with individual (custom) indices
++marks = pd.Series([85, 90, 78], index=["Maths", "Physics", "Chemistry"])
++print(marks)
++
++# e) access a single value
++print(marks["Physics"])             # by label
++print(marks.iloc[0])                # by position
++```
++
++## 2f) Load a dataset into a DataFrame
++
++```python
++import pandas as pd
++from sklearn.datasets import load_iris
++
++# df = pd.read_csv("data.csv")                   # your own CSV  (edit the file name)
++# a built-in dataset, as a DataFrame:
++iris = load_iris(as_frame=True)
++df = iris.frame
++print(df.head())
++print(df.shape)
++df.info()
++print(df.describe())
++```
++
++## 2g) Matplotlib — the usual plots
++
++```python
++import numpy as np
++import matplotlib.pyplot as plt
++from sklearn.datasets import load_iris
++
++iris = load_iris(as_frame=True)
++df = iris.frame
++x = np.linspace(0, 2 * np.pi, 50)
++
++fig, ax = plt.subplots(2, 3, figsize=(14, 8))
++
++ax[0, 0].plot(x, np.sin(x), label="sin", color="blue")           # line plot
++ax[0, 0].plot(x, np.cos(x), label="cos", color="red", linestyle="--")
++ax[0, 0].set_title("Line plot"); ax[0, 0].set_xlabel("x"); ax[0, 0].set_ylabel("y"); ax[0, 0].legend()
++
++ax[0, 1].bar(["A", "B", "C", "D"], [23, 17, 35, 29], color="teal")   # bar chart
++ax[0, 1].set_title("Bar chart")
++
++ax[0, 2].scatter(df["sepal length (cm)"], df["petal length (cm)"],
++                 c=df["target"], cmap="viridis")                     # scatter
++ax[0, 2].set_title("Scatter (iris)"); ax[0, 2].set_xlabel("sepal length"); ax[0, 2].set_ylabel("petal length")
++
++ax[1, 0].hist(df["sepal length (cm)"], bins=15, color="orange", edgecolor="black")   # histogram
++ax[1, 0].set_title("Histogram")
++
++ax[1, 1].pie([40, 30, 20, 10], labels=["P", "Q", "R", "S"], autopct="%1.1f%%")      # pie chart
++ax[1, 1].set_title("Pie chart")
++
++ax[1, 2].boxplot([df[c] for c in iris.feature_names])      # box plot
++ax[1, 2].set_xticklabels(["SL", "SW", "PL", "PW"])
++ax[1, 2].set_title("Box plot")
++
++plt.tight_layout()
++plt.savefig("plots.png")        # also saves a file
++plt.show()
++```
++
++---
++
++# ASSIGNMENT 3 — Datasets, statistics, pre-processing
++
++## 3.i) Creating datasets with Pandas (5 ways)
++
++```python
++import numpy as np
++import pandas as pd
++
++# 1. from a dictionary
++df1 = pd.DataFrame({"Name": ["Alice", "Bob", "Charlie"], "Age": [25, 30, 22], "City": ["New York", "London", "Paris"]})
++
++# 2. from a list of lists
++df2 = pd.DataFrame([["Alice", 25, "New York"], ["Bob", 30, "London"], ["Charlie", 22, "Paris"]],
++                   columns=["Name", "Age", "City"])
++
++# 3. from a list of dictionaries
++df3 = pd.DataFrame([{"Name": "Alice", "Age": 25, "City": "New York"},
++                    {"Name": "Bob", "Age": 30, "City": "London"},
++                    {"Name": "Charlie", "Age": 22, "City": "Paris"}])
++
++# 4. from a NumPy array
++df4 = pd.DataFrame(np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]]), columns=["ColA", "ColB", "ColC"])
++
++# 5. from external files
++#    df5 = pd.read_csv("data.csv");  df6 = pd.read_excel("data.xlsx")   (needs: pip install openpyxl)
++
++for d in (df1, df2, df3, df4):
++    print(d, "\n")
++df1.to_csv("people.csv", index=False)          # save one so 3.ii can load it
++```
++
++## 3.ii–3.iv) Loading datasets
++
++```python
++import pandas as pd
++from sklearn.datasets import load_iris, load_digits, load_diabetes
++
++df = pd.read_csv("people.csv")                       # ii) CSV with pandas (Colab: '/content/drive/MyDrive/...csv')
++print(df)
++
++iris = load_iris();         X_iris, y_iris = iris.data, iris.target          # iii) sklearn built-ins
++digits = load_digits();     X_dig, y_dig = digits.data, digits.target
++diab = load_diabetes();     X_dia, y_dia = diab.data, diab.target
++print(X_iris.shape, X_dig.shape, X_dia.shape)
++
++# iv) Google Colab upload (works only inside Colab)
++# from google.colab import files
++# uploaded = files.upload()
++```
++
++## 3a) Mean, Median, Mode, Variance, Standard Deviation
++
++```python
++import statistics as st
++import numpy as np
++import pandas as pd
++from scipy import stats
++
++data = [12, 15, 12, 18, 20, 22, 15, 12, 30, 25]
++
++# --- statistics module ---
++print("Mean    :", st.mean(data))
++print("Median  :", st.median(data))
++print("Mode    :", st.mode(data))
++print("Variance (sample)    :", st.variance(data))
++print("Variance (population):", st.pvariance(data))
++print("Std dev (sample)     :", st.stdev(data))
++print("Std dev (population) :", st.pstdev(data))
++
++# --- NumPy (note ddof: np.var/np.std default to POPULATION) ---
++a = np.array(data)
++print("\nNumPy mean/median:", a.mean(), np.median(a))
++print("NumPy var/std (population):", a.var(), a.std())
++print("NumPy var/std (sample, ddof=1):", a.var(ddof=1), a.std(ddof=1))
++print("SciPy mode:", stats.mode(a, keepdims=False).mode)
++
++# --- on a real dataset column with pandas (pandas var/std default to SAMPLE) ---
++df = pd.read_csv("https://raw.githubusercontent.com/mwaskom/seaborn-data/master/iris.csv")   # or your own CSV
++col = df["sepal_length"]
++print("\nIris sepal_length  mean:", col.mean(), " median:", col.median(), " mode:", col.mode().tolist())
++print("var:", col.var(), " std:", col.std())
++print(df.describe())
++```
++
++## 3b) Data pre-processing — reshape, filter, merge, missing values, normalisation
++
++```python
++import numpy as np
++import pandas as pd
++from sklearn.preprocessing import MinMaxScaler, StandardScaler
++
++# ---------- i) Reshaping the data ----------
++arr = np.arange(12)
++print(arr.reshape(3, 4), "\n")
++
++wide = pd.DataFrame({"Name": ["A", "B"], "Maths": [80, 90], "Physics": [70, 85]})
++long = wide.melt(id_vars="Name", var_name="Subject", value_name="Marks")     # wide -> long
++print(long, "\n")
++print(long.pivot(index="Name", columns="Subject", values="Marks"), "\n")       # long -> wide
++print(wide.T, "\n")                                                            # transpose
++
++# ---------- ii) Filtering ----------
++df = pd.DataFrame({"Name": ["Asha", "Ravi", "Neha", "Karan", "Meera", "Omkar"],
++                   "Age": [23, 31, np.nan, 28, 35, 24],
++                   "City": ["Pune", "Mumbai", "Pune", "Delhi", np.nan, "Pune"],
++                   "Salary": [40000, 65000, 52000, np.nan, 80000, 38000]})
++print(df[df["Age"] > 25])                                   # one condition
++print(df[(df["City"] == "Pune") & (df["Salary"] > 39000)])  # two conditions
++print(df[df["City"].isin(["Pune", "Delhi"])])
++print(df.query("Salary > 50000"), "\n")
++
++# ---------- iii) Merging ----------
++emp = pd.DataFrame({"id": [1, 2, 3, 4], "name": ["A", "B", "C", "D"]})
++dept = pd.DataFrame({"id": [1, 2, 3, 5], "dept": ["HR", "IT", "Sales", "Ops"]})
++print(pd.merge(emp, dept, on="id", how="inner"))     # only matching ids
++print(pd.merge(emp, dept, on="id", how="left"))      # all rows of emp
++print(pd.merge(emp, dept, on="id", how="outer"))     # all rows of both
++print(pd.concat([emp, emp], ignore_index=True), "\n")  # stacking rows
++
++# ---------- iv) Missing values ----------
++print(df.isnull().sum(), "\n")
++d1 = df.dropna()                                     # drop rows with any NaN
++d2 = df.dropna(subset=["Age"])                       # drop only where Age is NaN
++d3 = df.copy()
++d3["Age"] = d3["Age"].fillna(d3["Age"].mean())       # numeric -> mean (or median)
++d3["Salary"] = d3["Salary"].fillna(d3["Salary"].median())
++d3["City"] = d3["City"].fillna(d3["City"].mode()[0]) # categorical -> mode
++print(d3, "\n")
++
++# ---------- v) Feature normalisation ----------
++num = d3[["Age", "Salary"]]
++minmax = MinMaxScaler().fit_transform(num)           # (x-min)/(max-min)  -> range [0,1]
++zscore = StandardScaler().fit_transform(num)         # (x-mean)/std       -> mean 0, std 1
++print("Min-Max:\n", pd.DataFrame(minmax, columns=["Age", "Salary"]).round(3))
++print("Standard (z-score):\n", pd.DataFrame(zscore, columns=["Age", "Salary"]).round(3))
++
++# by hand
++manual = (num - num.min()) / (num.max() - num.min())
++print("Manual min-max:\n", manual.round(3))
++```
++
++---
++
++## Viva one-liners
++
++- **Mean vs median vs mode:** average / middle value / most frequent; median is robust to outliers.
++- **Population vs sample variance:** divide by *n* vs *n−1* (Bessel's correction). `statistics.variance` and pandas `.var()` use sample; `np.var` defaults to population (`ddof=0`).
++- **`np.linalg.det` vs `scipy.linalg.det`:** same result; SciPy's `linalg` is a superset with more routines.
++- **Eigenvector:** `A·v = λ·v`; columns of the returned array are the eigenvectors.
++- **Series vs ndarray:** a Series is a 1-D array with a labelled index and can hold mixed/NaN data.
++- **Min-max vs standardisation:** min-max squeezes to [0,1] (sensitive to outliers); z-score gives mean 0 / std 1.
++- **Handling missing values:** drop rows, or impute (mean/median for numeric, mode for categorical).
++- **`merge` how=:** `inner` (matching only), `left`, `right`, `outer` (everything).
+-- 
+2.43.0
+

@@ -218,6 +218,129 @@ print("sklearn CategoricalNB says:", clf.predict(pd.DataFrame([sample]))[0],
 
 ---
 
+## 4) Gaussian Naive Bayes — `adult.csv` (15 attributes, target = `income`)   [Lab book Assignment 6, Q1 a–p]
+
+Kaggle path in the PDF: `/kaggle/input/adult-dataset/adult.csv`. On your laptop put `adult.csv` next to the script and
+change `PATH`. The loader handles both versions of the file (with or without a header row).
+
+```bash
+pip install pandas numpy scikit-learn
+```
+
+```python
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import RobustScaler
+from sklearn.naive_bayes import GaussianNB
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+
+PATH = "adult.csv"        # Kaggle: "/kaggle/input/adult-dataset/adult.csv"
+names = ["age", "workclass", "fnlwgt", "education", "education_num", "marital_status", "occupation",
+         "relationship", "race", "sex", "capital_gain", "capital_loss", "hours_per_week",
+         "native_country", "income"]
+
+# ---- load (file may or may not have a header row) ----
+first = open(PATH).readline().lower()
+df = pd.read_csv(PATH, skipinitialspace=True) if first.startswith("age") \
+     else pd.read_csv(PATH, header=None, names=names, skipinitialspace=True)
+df.columns = [c.strip().replace("-", "_").replace(".", "_") for c in df.columns]
+print(df.shape); print(df.head()); df.info()
+
+# ---- a) categorical vs numerical variables, missing values, frequency counts ----
+categorical = [c for c in df.columns if df[c].dtype == "O"]
+numerical   = [c for c in df.columns if df[c].dtype != "O"]
+print("\nCategorical variables:", categorical)
+print("Numerical variables  :", numerical)
+print("\nMissing values (NaN):\n", df.isnull().sum())
+for c in categorical:
+    print(f"\n--- {c} ---")
+    print(df[c].value_counts())
+    print(df[c].value_counts() / len(df))           # frequency distribution (proportions)
+
+# ---- b) '?' means missing in workclass, occupation, native_country -> NaN ----
+df["workclass"]      = df["workclass"].replace("?", np.nan)
+df["occupation"]     = df["occupation"].replace("?", np.nan)
+df["native_country"] = df["native_country"].replace("?", np.nan)
+
+# ---- c) labels / frequency distribution of these three ----
+for c in ["workclass", "occupation", "native_country"]:
+    print(f"\n{c}: labels = {df[c].unique()}")
+    print(df[c].value_counts(dropna=False))
+
+# ---- d) categorical variables with missing data -> impute with most frequent value ----
+print("\nCategorical columns with missing data:",
+      [c for c in categorical if df[c].isnull().sum() > 0])
+for c in ["workclass", "occupation", "native_country"]:
+    df[c] = df[c].fillna(df[c].mode()[0])
+print("Missing after imputation:\n", df[categorical].isnull().sum())
+
+# ---- e) explore numerical variables ----
+print("\nNumerical describe:\n", df[numerical].describe().T)
+print("Missing in numerical:\n", df[numerical].isnull().sum())
+
+# ---- f) feature variables and target ----
+X = df.drop("income", axis=1)
+y = df["income"]
+
+# ---- g) train / test split, check no NaN remain ----
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=0)
+print("\nShapes:", X_train.shape, X_test.shape)
+print("NaN in train/test:", X_train.isnull().sum().sum(), X_test.isnull().sum().sum())
+
+# ---- h) one-hot encode the categorical features ----
+cat_cols = ["workclass", "education", "marital_status", "occupation",
+            "relationship", "race", "sex", "native_country"]
+X_train = pd.get_dummies(X_train, columns=cat_cols)
+X_test  = pd.get_dummies(X_test,  columns=cat_cols)
+X_test  = X_test.reindex(columns=X_train.columns, fill_value=0)     # same columns in both
+print("After one-hot:", X_train.shape, X_test.shape)
+
+# ---- i) feature scaling with RobustScaler ----
+cols = X_train.columns
+scaler = RobustScaler()
+X_train = pd.DataFrame(scaler.fit_transform(X_train), columns=cols)   # fit on TRAIN only
+X_test  = pd.DataFrame(scaler.transform(X_test),      columns=cols)
+
+# ---- j) fit GaussianNB ----
+gnb = GaussianNB()
+gnb.fit(X_train, y_train)
+
+# ---- k) predict ----
+y_pred = gnb.predict(X_test)
+
+# ---- l) accuracy ----
+print("\nModel accuracy score:", round(accuracy_score(y_test, y_pred), 4))
+
+# ---- m) over / under fitting: compare train vs test accuracy ----
+train_acc = gnb.score(X_train, y_train)
+test_acc  = gnb.score(X_test, y_test)
+print("Training-set score:", round(train_acc, 4))
+print("Test-set score    :", round(test_acc, 4))
+# similar scores -> no over-fitting. Both low -> under-fitting. Train >> test -> over-fitting.
+
+# ---- n) null accuracy = accuracy of always predicting the most frequent class ----
+null_acc = y_test.value_counts().max() / len(y_test)
+print("Null accuracy     :", round(null_acc, 4))
+print("NB beats the null accuracy" if test_acc > null_acc else "NB does NOT beat the null accuracy")
+
+# ---- o) confusion matrix ----
+cm = confusion_matrix(y_test, y_pred)
+print("\nConfusion matrix:\n", cm)
+print("True Positives  =", cm[1, 1], "| True Negatives  =", cm[0, 0])
+print("False Positives =", cm[0, 1], "| False Negatives =", cm[1, 0])
+
+# ---- p) classification report ----
+print(classification_report(y_test, y_pred))
+```
+
+Notes for the answer:
+- `GaussianNB` assumes each (scaled) feature is normally distributed within each class — fine as a baseline; one-hot columns aren't really Gaussian, which is why NB accuracy on this data is ~0.80 and not higher.
+- The scaler is **fit on the training data only** and only `transform`ed on the test data (no leakage).
+- If `income` values come as `<=50K` / `>50K` (with or without a trailing `.`) nothing needs changing — they are just two classes.
+
+---
+
 ## Viva one-liners
 
 - **Why "naive"?** assumes features are conditionally independent given the class.
