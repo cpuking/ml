@@ -7,11 +7,11 @@ question, the full runnable code, expected output and the viva points — writte
 
 | Section | Topic | File | Questions |
 |---|---|---|---|
-| I | Neural Networks (Keras) | [section1_neural_networks.md](section1_neural_networks.md) | AND, OR, XOR, NAND/NOR, Iris, Diabetes, Heart |
-| II | Concept Learning | [section2_concept_learning.md](section2_concept_learning.md) | Find-S, Candidate Elimination / List-Then-Eliminate |
-| III | Naive Bayes | [section3_naive_bayes.md](section3_naive_bayes.md) | Multinomial NB (text), NB optimal (student performance), NB on Weather.csv |
-| IV | Random Forest | [section4_random_forest.md](section4_random_forest.md) | MNIST, Mental health, Customer purchase |
-| V | k-NN | [section5_knn.md](section5_knn.md) | Sugar (k=3), Brightness/Saturation, Iris, StudentResult |
+| I | Neural Networks (Keras) | [section1_neural_networks.md](neural_networks.md) | AND, OR, XOR, NAND/NOR, Iris, Diabetes, Heart |
+| II | Concept Learning | [section2_concept_learning.md](concept_learning.md) | Find-S, Candidate Elimination / List-Then-Eliminate |
+| III | Naive Bayes | [section3_naive_bayes.md](naive_bayes.md) | Multinomial NB (text), NB optimal (student performance), NB on Weather.csv |
+| IV | Random Forest | [section4_random_forest.md](random_forest.md) | MNIST, Mental health, Customer purchase |
+| V | k-NN | [section5_knn.md](knn.md) | Sugar (k=3), Brightness/Saturation, Iris, StudentResult |
 
 ## Read in the terminal (curl)
 
