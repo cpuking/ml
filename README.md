@@ -17,7 +17,7 @@ question, the full runnable code, expected output and the viva points — writte
 ## Read in the terminal (curl)
 
 ```bash
-BASE=https://raw.githubusercontent.com/cpuking/ml/main
+BASE=https://raw.githubusercontent.com/cpuking/ml/prac
 
 curl -s $BASE/README.md                      # this index
 curl -s $BASE/python_basics.md               # Python basics (Assignments 1-3)
