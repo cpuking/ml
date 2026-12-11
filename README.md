@@ -16,7 +16,7 @@ question, the full runnable code, expected output and the viva points — writte
 ## Read in the terminal (curl)
 
 ```bash
-BASE=https://raw.githubusercontent.com/cpuking/ML/main
+BASE=https://raw.githubusercontent.com/cpuking/ml/main
 
 curl -s $BASE/README.md                      # this index
 curl -s $BASE/section1_neural_networks.md    # Neural networks
